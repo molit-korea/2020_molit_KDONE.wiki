@@ -728,74 +728,143 @@ C:\Users\Song\anaconda3\lib\site-packages\lightgbm\engine.py:153: UserWarning: F
 </pre>
 
 Training until validation scores don't improve for 50 rounds
+
 [500]	training's rmse: 6.36518	valid_1's rmse: 7.20325
+
 [1000]	training's rmse: 5.27601	valid_1's rmse: 6.63957
+
 [1500]	training's rmse: 4.69103	valid_1's rmse: 6.43108
+
 [2000]	training's rmse: 4.2923	valid_1's rmse: 6.32729
+
 [2500]	training's rmse: 4.00627	valid_1's rmse: 6.27339
+
 [3000]	training's rmse: 3.79353	valid_1's rmse: 6.24248
+
 [3500]	training's rmse: 3.62065	valid_1's rmse: 6.22304
+
 [4000]	training's rmse: 3.48391	valid_1's rmse: 6.21049
+
 [4500]	training's rmse: 3.36902	valid_1's rmse: 6.20274
+
 Early stopping, best iteration is:
+
 [4700]	training's rmse: 3.3294	valid_1's rmse: 6.20024
+
 2020-08-25 22:39:22.331801
+
 Training until validation scores don't improve for 50 rounds
+
 [500]	training's rmse: 6.35265	valid_1's rmse: 7.17811
+
 [1000]	training's rmse: 5.24965	valid_1's rmse: 6.59487
+
 [1500]	training's rmse: 4.66866	valid_1's rmse: 6.39241
+
 [2000]	training's rmse: 4.26112	valid_1's rmse: 6.2886
+
 [2500]	training's rmse: 3.96758	valid_1's rmse: 6.2294
+
 [3000]	training's rmse: 3.74646	valid_1's rmse: 6.19854
+
 [3500]	training's rmse: 3.57188	valid_1's rmse: 6.18093
+
 [4000]	training's rmse: 3.4301	valid_1's rmse: 6.16958
+
 [4500]	training's rmse: 3.31626	valid_1's rmse: 6.16306
+
 [5000]	training's rmse: 3.21963	valid_1's rmse: 6.15815
+
 [5500]	training's rmse: 3.14043	valid_1's rmse: 6.15501
+
 Early stopping, best iteration is:
+
 [5519]	training's rmse: 3.13747	valid_1's rmse: 6.15486
+
 2020-08-25 22:57:35.692062
+
 Training until validation scores don't improve for 50 rounds
+
 [500]	training's rmse: 6.34502	valid_1's rmse: 7.19508
+
 [1000]	training's rmse: 5.28472	valid_1's rmse: 6.64519
+
 [1500]	training's rmse: 4.69306	valid_1's rmse: 6.43161
+
 [2000]	training's rmse: 4.29913	valid_1's rmse: 6.33067
+
 [2500]	training's rmse: 4.01528	valid_1's rmse: 6.27336
+
 [3000]	training's rmse: 3.7952	valid_1's rmse: 6.23888
+
 [3500]	training's rmse: 3.62957	valid_1's rmse: 6.22
+
 [4000]	training's rmse: 3.49221	valid_1's rmse: 6.20666
+
 [4500]	training's rmse: 3.37948	valid_1's rmse: 6.19849
+
 [5000]	training's rmse: 3.28718	valid_1's rmse: 6.19398
+
 [5500]	training's rmse: 3.2078	valid_1's rmse: 6.19067
+
 Early stopping, best iteration is:
+
 [5730]	training's rmse: 3.17672	valid_1's rmse: 6.18913
+
 2020-08-25 23:18:34.634224
+
 Training until validation scores don't improve for 50 rounds
+
 [500]	training's rmse: 6.33198	valid_1's rmse: 7.12712
+
 [1000]	training's rmse: 5.2682	valid_1's rmse: 6.58031
+
 [1500]	training's rmse: 4.6958	valid_1's rmse: 6.38471
+
 [2000]	training's rmse: 4.29769	valid_1's rmse: 6.28428
+
 [2500]	training's rmse: 4.01086	valid_1's rmse: 6.23106
+
 [3000]	training's rmse: 3.80144	valid_1's rmse: 6.20189
+
 [3500]	training's rmse: 3.62859	valid_1's rmse: 6.18128
+
 [4000]	training's rmse: 3.48842	valid_1's rmse: 6.16747
+
 [4500]	training's rmse: 3.3778	valid_1's rmse: 6.15964
+
 Early stopping, best iteration is:
+
 [4713]	training's rmse: 3.33734	valid_1's rmse: 6.15796
+
 2020-08-25 23:39:27.861085
+
 Training until validation scores don't improve for 50 rounds
+
 [500]	training's rmse: 6.37514	valid_1's rmse: 7.14745
+
 [1000]	training's rmse: 5.31162	valid_1's rmse: 6.60737
+
 [1500]	training's rmse: 4.71255	valid_1's rmse: 6.39308
+
 [2000]	training's rmse: 4.3204	valid_1's rmse: 6.28967
+
 [2500]	training's rmse: 4.02741	valid_1's rmse: 6.23041
+
 [3000]	training's rmse: 3.80865	valid_1's rmse: 6.1972
+
 [3500]	training's rmse: 3.63787	valid_1's rmse: 6.17792
+
 [4000]	training's rmse: 3.50122	valid_1's rmse: 6.16629
+
 [4500]	training's rmse: 3.38532	valid_1's rmse: 6.15805
+
 Early stopping, best iteration is:
+
 [4746]	training's rmse: 3.33975	valid_1's rmse: 6.15655
+
 2020-08-25 23:58:49.509034
+
 2020-08-26 00:14:58.185147
 
 ### 4.5. Confusion Matrix
