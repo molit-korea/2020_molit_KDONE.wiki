@@ -218,45 +218,502 @@ print('Scikit-Learn : %s'%(sklearn.__version__))
 </code>
 </pre>
 
+Pandas : 1.1.1
+Numpy : 1.18.1
+Scikit-Learn : 0.23.2
+Python 3.7.6
+
+### 1.2. 파이스파크 용 라이브러리
+
 <pre>
 <code>
+# 파이스파크 용 라이브러리
+# 대용량 데이터의 경우 파이썬으로 처리가 어려워 스파크 사용
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import *
+from pyspark.sql.types import *
+</code>
+</pre>
 
+## 2. 데이터 가져오기
+
+### 2.1. 노선 데이터 추출
+
+DM_ROUTE_T.dat(노선 데이터)에서 서울 간선 버스 노선 데이터 추리기 위함
+
+<pre>
+<code>
+# DM_ROUTE_T.dat(노선 데이터)에서 서울 간선 버스 노선 데이터 추리기 위함
+route = pd.read_csv('C:\\Users\\Song\\Downloads\\CARD_0001\\DM_ROUTE_T.dat', delimiter='|', 
+                   names = ['OPRAT_DATE','TCBO_ID','EXCCLC_AREA_CD','ROUTE_ID','SD_CD','SGG_CD','TFCMN_CD','TFCMN_GB_CD','ROUTE_NO','ROUTE_NMA','ROUTE_STTN_CNT','ROUTE_DST','STG_STTN_ID','ARR_STTN_ID','STG_STTN_NMA','ARR_STTN_NMA']
+                  )
+
+# 시도 코드가 서울(11)이고 버스(B), 간선(01) 인 노선번호만 추출하기 위함
+seoul_route_id = route.loc[(route['SD_CD'] == 11) & (route['TFCMN_GB_CD'] == 'B') &  (route['TFCMN_CD'] == '05')].ROUTE_ID
+seoul_route_id = seoul_route_id.unique()
+
+# 리스트로 변경하여 pyspark에서 조건으로 사용하기 위함
+seoul_route_id = seoul_route_id.tolist()
+</code>
+</pre>
+
+### 2.2. 노선별 재차인원 데이터 추출(파이스파크)
+
+'노선별 재차인원' 데이터 중 서울 간선 버스인 것만 추출
+대용량 데이터의 경우 파이썬으로 처리가 어려워 스파크 사용
+
+<pre>
+<code>
+# 대용량 데이터의 경우 파이썬으로 처리가 어려워 스파크 사용
+# 스파크 세션 생성
+spark = SparkSession.builder.appName("DataAnalysis").getOrCreate()
+
+# 노선별 재차인원 데이터 추출
+data = spark.read \
+.option("delimiter", "|") \
+.csv(r"C:\Users\Song\Downloads\CARD_0003\DM_RUTBY_PASGR_T.dat")
+
+# seoul 간선 버스 인 것만 추출
+data_1 = data.filter(col("_c7") == "B").filter(col("_c8").isin(seoul_route_id))
+
+# 추후 재사용(개발 편의)을 위해 seoul 시내버스에 해당하여 csv 파일 생성
+data_1.coalesce(1).write.format("com.databricks.spark.csv").save(r"C:\Users\Song\Downloads\CARD_0003\SEOUL_BLUE")
+</code>
+</pre>
+
+### 2.3. 노선별 재차인원 데이터 추출(파이썬)
+
+csv로 생성한 '서울 간선버스 재차인원' 데이터를 추출
+
+<pre>
+<code>
+# 서울 간선버스 데이터만
+# 'SD_CD', SGG_CD','USE_AREA_CD'에'~' 가 포함되는 데이터가 존재
+types_dict = {'YYYY': int, 'YYYYMM': int, 'OPRAT_DATE': int, 'WEEK_GB': object, 'TZON': int, 'TCBO_ID': object, 'EXCCLC_AREA_CD': object, 'TFCMN_GB_CD': object, 'ROUTE_ID': object, 'STTN_SEQ': int, 'STTN_ID': object, 'SD_CD': object, 'SGG_CD': object, 'USE_AREA_CD': object, 'PASGR': float, 'MAX_PASGR': int}
+data = pd.read_csv('C:\\Users\\Song\\Downloads\\CARD_0003\\SEOUL_BLUE\\part-00000-88889270-c6e2-4173-8992-72103e401f3f-c000.csv', 
+                   dtype=types_dict,
+                   names = ['YYYY','YYYYMM','OPRAT_DATE','WEEK_GB','TZON','TCBO_ID','EXCCLC_AREA_CD','TFCMN_GB_CD','ROUTE_ID','STTN_SEQ','STTN_ID','SD_CD','SGG_CD','USE_AREA_CD','PASGR','MAX_PASGR']
+                  )
+</code>
+</pre>
+
+### 2.4. 공휴일 데이터 추출
+
+<pre>
+<code>
+# 19, 20년 공휴일 수집
+holidays = pd.concat([pd.Series(np.array(SouthKorea().holidays(2019))[:, 0]), pd.Series(np.array(SouthKorea().holidays(2020))[:, 0])]).reset_index(drop=True)
+
+# 공휴일 여부 컬럼 'HOLIDAY'추가
+data['OPRAT_DATE_T'] = pd.to_datetime(data['OPRAT_DATE'], format='%Y%m%d')
+
+#data['HOLIDAY'] = data['OPRAT_DATE_T'].dt.date.isin(holidays).astype(int)
+data['HOLIDAY'] = data['OPRAT_DATE_T'].dt.date.isin(holidays).astype(str)
+</code>
+</pre>
+
+### 2.5. 날씨 데이터 추출
+
+<pre>
+<code>
+# 날씨 데이터 추가
+weather = pd.read_csv('C:\\Users\\Song\\Downloads\\weather_fin.csv', encoding='CP949',
+                   names = ['OPRAT_DATE','TZON','STN','STN_NM','TEMP','RAIN','WIND','HUM']
+                  )
+weather['RAIN'] = weather['RAIN'].fillna(0)
+weather.head()
+</code>
+</pre>
+
+## 3. 데이터 전처리 및 변수 선택
+
+### 3.1. 노선별 재차인원 데이터 전처리
+
+<pre>
+<code>
+# '~' 을 포함하는 데이터 존재 확인: 동일하게 STTN_ID' == 7103896
+data[data['SD_CD'] == '~']
+</code>
+</pre>
+
+## 3. 데이터 전처리 및 변수 선택
+
+### 3.1. 노선별 재차인원 데이터 전처리
+
+<pre>
+<code>
+# '~' 을 포함하는 데이터 존재 확인: 동일하게 STTN_ID' == 7103896
+data[data['SD_CD'] == '~']</code>
+</pre>
+
+| YYYY | YYYYMM | OPRAT_DATE | WEEK_GB | TZON | TCBO_ID | EXCCLC_AREA_CD | TFCMN_GB_CD | ROUTE_ID | STTN_SEQ | STTN_ID | SD_CD | SGG_CD | USE_AREA_CD | PASGR | MAX_PASGR | OPRAT_DATE_T | HOLIDAY | 
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|
+| 48936663 | 2020 | 202003 | 20200330 | 2 | 17 | 08 | 11100 | B | 41110001 | 999 | 7103896 | ~ | ~ | ~ | 25.0 | 25 | 2020-03-30 | False |  
+| 48982034 | 2020 | 202003 | 20200330 | 2 | 19 | 08 | 11100 | B | 41110001 | 999 | 7103896 | ~ | ~ | ~ | 10.0 | 10 | 2020-03-30 | False |  
+| 52469169 | 2020 | 202004 | 20200417 | 6 | 8 | 08 | 11100 | B | 41110001 | 999 | 7103896 | ~ | ~ | ~ | 46.0 | 46 | 2020-04-17 | False | 
+| 52470076 | 2020 | 202004 | 20200417 | 6 | 9 | 08 | 11100 | B | 41110001 | 999 | 7103896 | ~ | ~ | ~ | 10.0 | 10 | 2020-04-17 | False | 
+
+<pre>
+<code>
+# 동일한 정류장('STTN_ID' == 7103896)을 확인한 결과, SD_CD = 11, SGG_CD = 11560, USE_AREA_CD = 1156011000 로 변경해야 합니다.
+data[(data['ROUTE_ID'] == 41110001)  & (data['STTN_ID'] == 7103896)]
+</code>
+</pre>
+
+YYYY	YYYYMM	OPRAT_DATE	WEEK_GB	TZON	TCBO_ID	EXCCLC_AREA_CD	TFCMN_GB_CD	ROUTE_ID	STTN_SEQ	STTN_ID	SD_CD	SGG_CD	USE_AREA_CD	PASGR	MAX_PASGR	OPRAT_DATE_T	HOLIDAY
+
+<pre>
+<code>
+# '~'을 각각 SD_CD = 11, SGG_CD = 11560, USE_AREA_CD = 1156011000 로 변경
+data.SD_CD = data.SD_CD.replace({'~':'11'}, regex=True)
+data.SGG_CD = data.SGG_CD.replace({'~':'11560'}, regex=True)
+data.USE_AREA_CD = data.USE_AREA_CD.replace({'~':'1156011000'}, regex=True)
+</code>
+</pre>
+
+### 3.2. 날씨 데이터 결합
+
+<pre>
+<code>
+# 노선별 재차인원 데이터의 경우 0시에서 24시로 구성 된게 아니라. 4시~27시로 구성되어 
+# 두 개 데이터의 결합을 위해 날씨 데이터의 일자와 시간 속성의 변경의 필요
+weather.TZON.unique()
+data.TZON.unique()</code>
+</pre>
+
+array([ 4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+       21, 22, 23, 24, 25, 26, 27])
+
+<pre>
+<code>
+# 날씨 데이터의 일자와 시간 속성 변경
+
+for i in weather.index:
+        val = weather.loc[i, 'TZON']
+        if val < 4 :
+            weather.loc[i, 'TZON'] = val + 24
+            weather.loc[i, 'OPRAT_DATE'] = (pd.to_datetime(weather.loc[i, 'OPRAT_DATE'], format='%Y%m%d') - timedelta(1)).strftime('%Y%m%d')
+weather['OPRAT_DATE'] = weather['OPRAT_DATE'].astype(int)            
 </code>
 </pre>
 
 
 <pre>
 <code>
-
+# 노선별 재차인원 데이터 기준으로 날씨 데이터를 결합
+data = pd.merge(data, weather,
+                how='left',
+                on=['OPRAT_DATE','TZON'])
 </code>
 </pre>
 
 
 <pre>
 <code>
+# 결측값 확인
+data.isnull().sum()</code>
+</pre>
 
+YYYY              0
+YYYYMM            0
+OPRAT_DATE        0
+WEEK_GB           0
+TZON              0
+TCBO_ID           0
+EXCCLC_AREA_CD    0
+TFCMN_GB_CD       0
+ROUTE_ID          0
+STTN_SEQ          0
+STTN_ID           0
+SD_CD             0
+SGG_CD            0
+USE_AREA_CD       0
+PASGR             0
+MAX_PASGR         0
+OPRAT_DATE_T      0
+HOLIDAY           0
+STN               0
+STN_NM            0
+TEMP              0
+RAIN              0
+WIND              0
+HUM               0
+dtype: int64
+
+
+
+### 3.3. 년월일 컬럼 분리
+
+<pre>
+<code>
+# 날짜 처리
+def grap_month(data):
+    data = str(data)
+    return int(data[4:6])
+
+def grap_day(data):
+    data = str(data)
+    return int(data[6:])
+
+# 예측 시 월별 일별 특성을 보여주기 위해 월과 일 변수 생성 
+data['MM'] = data['OPRAT_DATE'].apply(lambda x: grap_month(x))
+data['DD'] = data['OPRAT_DATE'].apply(lambda x: grap_day(x))
 </code>
 </pre>
+
+### 3.4. 재차인원에 따라 버스 혼잡도 구분
+
+재차인원이 20명 이하는 '여유', 21-35는 '보통', 36-50은 '혼잡', 51 이상은 '매우혼잡'으로 구분
+
+<pre>
+<code>
+# 재차인원에 따라 버스 혼잡도를 구분
+# 여유
+data.loc[data['PASGR'] <= 20, 'CONGESTION'] = '0'
+# 보통
+data.loc[(data['PASGR'] > 20) <= 35), 'CONGESTION'] = '1'
+# 혼잡
+data.loc[(data['PASGR'] > 35) <= 50), 'CONGESTION'] = '2'
+# 매우혼잡
+data.loc[data['PASGR'] > 50, 'CONGESTION'] = '3'
+
+# 비대칭 데이터 문제
+# ('여유'있는 경우가 데이터의 수가 많고 매우혼잡으로 갈 수록 데이터의 수가 적어집니다. 
+# 이는 재현율에 문제를 발생하여 추후 undersampling, oversampling으로 극복하였습니다.)
+print(len(data[data['CONGESTION'] == '0']))
+print(len(data[data['CONGESTION'] == '1']))
+print(len(data[data['CONGESTION'] == '2']))
+print(len(data[data['CONGESTION'] == '3']))
+</code>
+</pre>
+
+61528288
+242172
+22326
+4301
+
+<pre>
+<code>
+# 데이터 확인
+data.head()
+</code>
+</pre>
+
+| YYYY | YYYYMM | OPRAT_DATE | WEEK_GB | TZON | TCBO_ID | EXCCLC_AREA_CD | TFCMN_GB_CD | ROUTE_ID | STTN_SEQ | ... | HOLIDAY | STN | STN_NM | TEMP | RAIN | WIND | HUM | MM | DD | CONGESTION |  |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|-|
+| 0 | 2019 | 201901 | 20190101 | 3 | 4 | 08 | 11100 | B | 11110001 | 19 | ... | True | 108 | 서울 | -7.2 | 0.0 | 1.2 | 57.0 | 1 | 1 | 0 |  |
+| 1 | 2019 | 201901 | 20190101 | 3 | 4 | 08 | 11100 | B | 11110001 | 20 | ... | True | 108 | 서울 | -7.2 | 0.0 | 1.2 | 57.0 | 1 | 1 | 0 |  |
+| 2 | 2019 | 201901 | 20190101 | 3 | 4 | 08 | 11100 | B | 11110002 | 10 | ... | True | 108 | 서울 | -7.2 | 0.0 | 1.2 | 57.0 | 1 | 1 | 0 |  |
+| 3 | 2019 | 201901 | 20190101 | 3 | 4 | 08 | 11100 | B | 11110002 | 21 | ... | True | 108 | 서울 | -7.2 | 0.0 | 1.2 | 57.0 | 1 | 1 | 0 |  |
+| 4 | 2019 | 201901 | 20190101 | 3 | 4 | 08 | 11100 | B | 11110003 | 3 | ... | True | 108 | 서울 | -7.2 | 0.0 | 1.2 | 57.0 | 1 | 1 | 0 |  |
+
+### 3.5. 최종적으로 사용할 컬럼만 데이터 프레임에 남김
+
+<pre>
+<code>
+# 년월, 년월일, 정산사ID, 정산지역코드, 교통수단구분코드 필요없음. 
+# 'MAX_PASGR'는 예측시 독립변수로 정보활용이 어려움.
+# 'STTN_SEQ'도 예측시 독립변수로 정보활용이 어려울 것으로 보임.
+
+df = data.copy()
+df = df.drop(['YYYYMM','OPRAT_DATE', 'TCBO_ID', 'EXCCLC_AREA_CD', 'TFCMN_GB_CD','STTN_SEQ', 'OPRAT_DATE_T','STN','STN_NM', 'MAX_PASGR', 'SD_CD' ], axis=1)
+</code>
+</pre>
+
+<pre>
+<code>
+df.dtypes
+</code>
+</pre>
+
+YYYY             int32
+WEEK_GB         object
+TZON             int32
+ROUTE_ID        object
+STTN_ID         object
+SGG_CD          object
+USE_AREA_CD     object
+PASGR          float64
+HOLIDAY         object
+TEMP           float64
+RAIN           float64
+WIND           float64
+HUM            float64
+MM               int64
+DD               int64
+CONGESTION      object
+dtype: object
+
+
+## 4. 모델링
+
+### 4.1. 인코딩 및 Seed
 
 
 <pre>
 <code>
-
+# 인코딩
+dtypes = df.dtypes
+encoders = {}
+for column in df.columns:
+    if str(dtypes[column]) == 'object':
+        encoder = LabelEncoder()
+        encoder.fit(df[column])
+        encoders[column] = encoder
+        
+df_num = df.copy()        
+for column in encoders.keys():
+    encoder = encoders[column]
+    df_num[column] = encoder.transform(df[column])
+    
+del df
+gc.collect()
 </code>
 </pre>
+
+<pre>
+<code>
+SEED=50
+
+def seed_everything(seed=SEED):
+    random.seed(seed)
+    os.environ['PYTHONHASHSEED'] = str(seed)
+    np.random.seed(seed) 
+
+seed_everything(SEED)
+</code>
+</pre>
+
+<pre>
+<code>
+def rmse(y_true, y_pred):
+    return np.round(np.sqrt(mean_squared_error(y_true, y_pred)), 2)
+</code>
+</pre>
+
+### 4.2. train data와 prediction data로 분리
+
+2020년 5월16일부터 5월22일까지 1주일간의 data를 정확하게 예측하는 것을 목표
+
+<pre>
+<code>
+# train data와 prediction data로 분리. 
+# 2020년 5월16일부터 5월22일까지 1주일간의 data를 정확하게 예측하는 것을 목표
+df_num_train = df_num[(df_num['YYYY'] != 2020) | (df_num['MM'] != 5 ) | (df_num['DD'].isin([16, 17, 18, 19, 20, 21, 22]) )]
+df_num_pred = df_num[(df_num['YYYY'] == 2020) & (df_num['MM'] == 5 ) & (df_num['DD'].isin([16, 17, 18, 19, 20, 21, 22]) )]
+print(len(df_num_train))
+print(len(df_num_pred))
+
+del df_num
+gc.collect()</code>
+</pre>
+
+### 4.3. Undersampling과 Oversampling
+
+데이터 클래스 비율이 너무 차이가 나면(highly-imbalanced data) 단순히 우세한 클래스를 택하는 모형의 정확도가 높아지므로 모형의 성능판별이 어려움.
+즉, 정확도(accuracy)가 높아도 데이터 갯수가 적은 클래스의 재현율(recall-rate)이 급격히 작아지는 현상이 발생.
+Undersampling과 Oversampling을 혼합하여 imbalanced data problem 극복
+
+<pre>
+<code>
+# 데이터 클래스 비율이 너무 차이가 나면(highly-imbalanced data) 단순히 우세한 클래스를 택하는 모형의 정확도가 높아지므로 모형의 성능판별이 어려움 
+# 즉, 정확도(accuracy)가 높아도 데이터 갯수가 적은 클래스의 재현율(recall-rate)이 급격히 작아지는 현상이 발생
+# Undersampling과 Oversampling을 혼합하여 imbalanced data problem 극복
+df_num_under = df_num_train[df_num_train['CONGESTION'] <= 1]
+df_num_over = df_num_train[df_num_train['CONGESTION'] >= 1]
+
+del df_num_train
+gc.collect()
+
+features_columns = ['YYYY','MM', 'DD','WEEK_GB', 'TZON', 'HOLIDAY', 'ROUTE_ID', 'STTN_ID', 'SGG_CD','USE_AREA_CD', 'TEMP', 'RAIN', 'WIND', 'HUM','PASGR','CONGESTION']
+X,y = df_num_under[features_columns], df_num_under['CONGESTION']
+X_samp_under, y_samp_under = RandomUnderSampler(random_state=0).fit_sample(X, y)
+
+X,y = df_num_over[features_columns], df_num_over['CONGESTION']
+
+X_samp_over, y_samp_over = RandomOverSampler(random_state=0).fit_sample(X, y)
+
+print(len(X_samp_under['CONGESTION'][X_samp_under['CONGESTION'] == 0]))
+print(len(X_samp_under['CONGESTION'][X_samp_under['CONGESTION'] == 1]))
+print(len(X_samp_over['CONGESTION'][X_samp_over['CONGESTION'] == 2]))
+print(len(X_samp_over['CONGESTION'][X_samp_over['CONGESTION'] == 3]))
+
+del df_num_under
+del df_num_over
+del X
+del y
+gc.collect()
+</code>
+</pre>
+
+<pre>
+<code>
+# Undersampling과 Oversampling을 혼합하여 imbalanced data problem 극복
+df_num_fin = pd.concat([X_samp_under[X_samp_under['CONGESTION'] < 1], X_samp_over])
+df_num_fin.reset_index(drop=True, inplace=True)
+
+del X_samp_under
+del X_samp_over
+del y_samp_under
+del y_samp_over
+gc.collect()
+</code>
+</pre>
+
+
+### 4.4. LGBM in K-fold
+
+다양한 변수(온도, 습도, 강수량, 풍속 등 날씨 데이터와 노선ID, 정류장ID , 요일, 휴일 등)를 고려하여 그 영향을 반영하기 위해 LGBM 사용
+과적합을 방지하기 위해 K-fold 교차 검증 방법을 수행
 
 
 <pre>
 <code>
+print(datetime.datetime.now())
 
+# 교차검증을 위해 KFold 사용
+features_columns = ['YYYY','MM','DD','WEEK_GB', 'TZON', 'HOLIDAY', 'ROUTE_ID', 'STTN_ID', 'SGG_CD','USE_AREA_CD', 'TEMP', 'RAIN', 'WIND', 'HUM']
+X,y = df_num_fin[features_columns], df_num_fin['PASGR']
+folds = KFold(n_splits = 5, shuffle = True, random_state = SEED)
+
+
+fi_df = pd.DataFrame()
+
+pred = np.zeros(len(df_num_pred))
+print(datetime.datetime.now())
+
+for n_fold, (trn_idx, val_idx) in enumerate(folds.split(df_num_fin)) :    
+    tr_data = lgb.Dataset(X.loc[trn_idx], label=y[trn_idx])    
+    vl_data = lgb.Dataset(X.loc[val_idx], label=y[val_idx])
+        
+    lgb_params = {
+            'objective':'regression',
+            'boosting_type':'gbdt',
+            'metric':'rmse',
+            'n_jobs':-1,
+            'learning_rate':0.05,
+            'num_leaves': 700,
+            'max_depth':-1,
+            'min_child_weight':5,
+            'colsample_bytree': 0.9,        
+            'subsample':0.7,
+            'n_estimators':20000,
+            'gamma':0,
+            'verbose':-1,
+            'seed': SEED,
+            'early_stopping_rounds':50
+        }
+    estimator = lgb.train(lgb_params, tr_data, valid_sets = [tr_data, vl_data], verbose_eval = 500)
+    fi_df = pd.concat([fi_df, pd.DataFrame(sorted(zip(estimator.feature_importance(), features_columns)), columns=['Value', 'Feature'])])
+    print(datetime.datetime.now())       
+    pred += estimator.predict(df_num_pred[features_columns])/5
+ 
+    del estimator
+    gc.collect()
+    
+print(datetime.datetime.now())
 </code>
 </pre>
 
-
-<pre>
-<code>
-
-</code>
-</pre>
-
-
+2020-08-25 22:34:52.571224
+2020-08-25 22:34:52.678509
