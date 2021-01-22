@@ -126,15 +126,95 @@ IFrame('https://public.tableau.com/views/time_day_inout/sheet1?:showVizHome=no&:
 
 ![](https://user-images.githubusercontent.com/38639197/105434915-c5061e00-5c9f-11eb-88f2-e941ac36b893.png)
 
-3. 평일/휴일에 따른 시간별 재차인원
+## 3. 평일/휴일에 따른 시간별 재차인원
+
 분석내용 : 평일은 재차인원이 출근/퇴근시간대 많은 경향이 보이나 휴일은 낮 시간대에 재차인원이 높은 것을 보임. 2019년에 비해 2020년은 COVID-19의 영향으로 대중교통(서울 간선 노선)의 이용량이 전반적으로 줄었음. 특히 COVID-19가 급격히 확산한 3월의 휴일 대중교통(서울 간선 노선) 재차인원은 급격하게 감소한 것으로 보임. 평일의 경우에는 출퇴근 인원이 많아 감소폭이 크지 않으나 휴일의 경우 불필요한 외출이 줄었으며, 외출 시 자기차량을 이용한 것으로 추정.
 
 DATA : 노선별 재차인원 (DM_RUTBY_PASGR_T)
 
 Tableau Link 자세한 Tableau 내용은 Link로 확인 가능.
+
 <pre>
 <code>
+IFrame('https://public.tableau.com/views/day_holi_time/sheet0?:showVizHome=no&:embed=true', width = 1024, height = 576)
+</code>
+</pre>
 
+![](https://user-images.githubusercontent.com/38639197/105435030-f2eb6280-5c9f-11eb-8494-1b59c46ff027.png)
+
+<pre>
+<code>
+IFrame('https://public.tableau.com/views/day_holi_time_march/3?:showVizHome=no&:embed=true', width = 1024, height = 576)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105435097-0eef0400-5ca0-11eb-8232-01d9a79c65ea.png)
+
+## 4. 지역별 통행인원(출발 / 도착)
+
+분석내용 : 대중교통을 이용한 통행 인원은 대부분 동일 지역(구)에서 이동하며, 동일 지역을 제외하고는 인근 지역(구)에 통행 인원이 상대적으로 많이 분포되어 있음. 강남, 종로, 중구의 경우는 인근지역이 아니더라도 타 지역에서 유입되는 통행 인원이 원거리임에도 많음.
+
+DATA : 교통카드 OD (DM_OD_TRCRD_T)
+
+
+<pre>
+<code>
+IFrame('https://public.tableau.com/views/local_fst_project/1?:showVizHome=no&:embed=true', width = 1024, height = 576)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105435208-465db080-5ca0-11eb-888c-bdf50b0cd381.png)
+
+# Predcition Code
+
+
+***
+
+## 1. 라이브러리 가져오기
+
+### 1.1. 파이썬 용 라이브러리
+
+<pre>
+<code>
+import os
+import pandas as pd
+import numpy as np
+import random
+import sklearn
+from sklearn.preprocessing import LabelEncoder
+import lightgbm as lgb
+from workalendar.asia import SouthKorea # 한국의 공휴일, version : 1.1.1
+import datetime
+from datetime import date, timedelta
+
+from sklearn.model_selection import KFold, StratifiedKFold, train_test_split, GroupKFold
+from sklearn.metrics import confusion_matrix
+import sklearn.metrics as metrics
+
+import gc
+import urllib.request, re
+import xml.etree.ElementTree as ET
+from imblearn.under_sampling import * # Scikit-Learn이 0.23 버젼 이상이어야 정상적으로 활용 가능
+from imblearn.over_sampling import *
+
+# 시각화
+import matplotlib.pyplot as plt 
+%matplotlib inline
+import seaborn as sns 
+from matplotlib import font_manager, rc
+font_name = font_manager.FontProperties(fname="c:/Windows/Fonts/malgun.ttf").get_name()
+rc('font', family=font_name)
+palette = sns.color_palette('twilight') + sns.color_palette('bright')
+</code>
+</pre>
+
+<pre>
+<code>
+# 주요 라이브러리 버젼
+print('Pandas : %s'%(pd.__version__))
+print('Numpy : %s'%(np.__version__))
+print('Scikit-Learn : %s'%(sklearn.__version__))
+!python --version
 </code>
 </pre>
 
@@ -144,11 +224,6 @@ Tableau Link 자세한 Tableau 내용은 Link로 확인 가능.
 </code>
 </pre>
 
-<pre>
-<code>
-
-</code>
-</pre>
 
 <pre>
 <code>
@@ -156,11 +231,27 @@ Tableau Link 자세한 Tableau 내용은 Link로 확인 가능.
 </code>
 </pre>
 
+
 <pre>
 <code>
 
 </code>
 </pre>
+
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+
+<pre>
+<code>
+
+</code>
+</pre>
+
 
 <pre>
 <code>
